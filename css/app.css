@@ -308,14 +308,19 @@ a.list-row:hover { background: var(--surface-2); }
 .editor-paper { max-width: 720px; margin: 0 auto; padding: 8px 22px 140px; }
 .note-title { width: 100%; border: 0; outline: 0; resize: none; background: transparent; font: 700 28px/1.2 var(--font); letter-spacing: -.025em; color: var(--ink); padding: 8px 0 4px; overflow: hidden; }
 .note-title::placeholder { color: var(--faint); }
-.tag-editor { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 4px 0 12px; margin-bottom: 8px; }
-.tag-list { display: contents; }
-.tag-input-wrap { position: relative; display: flex; align-items: center; height: 24px; color: var(--muted); }
-.tag-input-wrap .hash { color: var(--faint); font-size: 15px; }
-.tag-input { width: 80px; border: 0; outline: 0; background: transparent; font-size: 15px; color: var(--ink); }
-.tag-input:focus { width: 130px; }
+.tag-editor { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; min-height: 26px; padding: 2px 0 8px; }
+.tag-editor .tag-list { display: contents; }
+.tag-editor .tag-chip { height: 24px; padding: 0; font-size: 14px; color: var(--accent); opacity: .85; }
+.tag-editor .tag-chip:active { opacity: .5; }
+.tag-add { height: 24px; min-width: 24px; padding: 0 2px; font-size: 15px; font-weight: 500; color: var(--faint); background: none; border: 0; border-radius: 6px; }
+.tag-add:hover { color: var(--accent); }
+.tag-input-wrap { position: relative; display: inline-flex; align-items: center; height: 24px; color: var(--accent); }
+.tag-input-wrap[hidden], .tag-add[hidden], .note-title[hidden] { display: none; }
+.tag-input-wrap .hash { color: var(--accent); font-size: 14px; }
+.tag-input { width: 120px; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--accent); padding: 0; }
 .tag-suggest { position: absolute; top: 30px; left: 0; z-index: 20; min-width: 180px; padding: 4px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); border: 1px solid var(--line); display: none; }
 .tag-suggest.open { display: block; }
+.tag-suggest { top: 28px; }
 .tag-suggest button { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }
 .tag-suggest button:hover { background: var(--surface-2); }
 

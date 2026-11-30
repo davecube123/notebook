@@ -327,12 +327,13 @@ export function renderEditor(container, id, { embedded = false, onChange } = {})
       <div class="editor-paper">
         ${note.trashed ? `<div class="banner">This note is in Trash. <button class="link" data-act="restore">Restore</button></div>` : ''}
         ${note.isTemplate ? `<div class="banner tpl-banner">${icon('sparkle')}<span><b>Template.</b> Notes made from it start with everything below. Its title is the template’s name.</span></div>` : ''}
-        <textarea class="note-title" rows="1" placeholder="${note.isTemplate ? 'Template name' : 'Title'}" aria-label="${note.isTemplate ? 'Template name' : 'Title'}">${esc(note.title)}</textarea>
+        <textarea class="note-title" rows="1" placeholder="${note.isTemplate ? 'Template name' : 'Title'}" aria-label="${note.isTemplate ? 'Template name' : 'Title'}" ${note.title || note.isTemplate ? '' : 'hidden'}>${esc(note.title)}</textarea>
         <div class="tag-editor">
-          <div class="tag-list"></div>
-          <div class="tag-input-wrap"><span class="hash">#</span><input class="tag-input" placeholder="add tag" aria-label="Add tag" autocomplete="off" autocapitalize="off" enterkeyhint="done"><div class="tag-suggest"></div></div>
+          <span class="tag-list"></span>
+          <button class="tag-add" data-act="tag-add" aria-label="Add tag" title="Add tag">#</button>
+          <span class="tag-input-wrap" hidden><span class="hash">#</span><input class="tag-input" aria-label="Add tag" autocomplete="off" autocapitalize="off" enterkeyhint="done"><span class="tag-suggest"></span></span>
         </div>
-        <div class="note-body" contenteditable="true" spellcheck="true" data-placeholder="Start writing… Add #tags and @people anywhere. Type  [ ]  for a checklist,  -  for bullets,  >  for a quote."></div>
+        <div class="note-body" contenteditable="true" spellcheck="true" aria-label="Note"></div>
         ${!note.html && !note.title && note.draft && !note.trashed && !note.isTemplate ? `<button class="chip ghost tpl-hint" data-act="template">${icon('sparkle')}Use a template</button>` : ''}
         ${note.daily ? `<div class="daily-nav"><button class="link small" data-act="day-prev">${icon('back')}${fmtDay(addDays(note.daily, -1))}</button>${note.daily < todayKey() ? `<button class="link small" data-act="day-next">${fmtDay(addDays(note.daily, 1))}${icon('chevR')}</button>` : ''}</div>` : ''}
       </div>
@@ -388,8 +389,11 @@ export function renderEditor(container, id, { embedded = false, onChange } = {})
 
   // tags
   const drawTags = () => {
-    tagList.innerHTML = (note.tags || []).map(t => `<span class="tag-chip">#${esc(t)}<button data-rmtag="${esc(t)}" aria-label="Remove ${esc(t)}">${icon('x')}</button></span>`).join('');
+    tagList.innerHTML = (note.tags || []).map(t => `<button class="tag-chip" data-tagchip="${esc(t)}" aria-label="Tag ${esc(t)}: options">#${esc(t)}</button>`).join('');
   };
+  const tagWrap = view.querySelector('.tag-input-wrap'), tagAdd = view.querySelector('.tag-add');
+  const openTagInput = () => { tagAdd.hidden = true; tagWrap.hidden = false; tagInput.focus(); };
+  const closeTagInput = () => { if (tagInput.value.trim()) return; tagWrap.hidden = true; tagAdd.hidden = false; };
   drawTags();
   const addTag = raw => {
     const t = normTag(raw);
@@ -409,20 +413,30 @@ export function renderEditor(container, id, { embedded = false, onChange } = {})
   };
   tagInput.addEventListener('input', showSuggest);
   tagInput.addEventListener('focus', showSuggest);
-  tagInput.addEventListener('blur', () => setTimeout(() => { suggest.classList.remove('open'); if (tagInput.value.trim()) addTag(tagInput.value); }, 150));
+  tagInput.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === tagInput) return; suggest.classList.remove('open'); if (tagInput.value.trim()) addTag(tagInput.value); closeTagInput(); }, 150));
   tagInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { tagInput.value = ''; tagInput.blur(); return; }
+    if (e.key === 'Enter' && !tagInput.value.trim()) { e.preventDefault(); tagInput.blur(); body.focus(); return; }
     if (e.key === 'Enter' || e.key === ',' || (e.key === ' ' && tagInput.value.trim())) { e.preventDefault(); addTag(tagInput.value); showSuggest(); }
     if (e.key === 'Backspace' && !tagInput.value && note.tags.length) { removedTags.add(note.tags.at(-1)); note = { ...note, tags: note.tags.slice(0, -1) }; save('notes', note, { silent: true }); drawTags(); onChange?.(note); }
   });
   view.addEventListener('mousedown', e => { if (e.target.closest('[data-addtag]')) e.preventDefault(); });
   view.addEventListener('click', e => {
     const a = e.target.closest('[data-addtag]'); if (a) { addTag(a.dataset.addtag); tagInput.focus(); return; }
-    const r = e.target.closest('[data-rmtag]');
-    if (r) { removedTags.add(r.dataset.rmtag); note = get('notes', id); note = { ...note, tags: note.tags.filter(t => t !== r.dataset.rmtag), updated: Date.now() }; save('notes', note, { silent: true }); drawTags(); onChange?.(note); }
+    if (e.target.closest('[data-act="tag-add"]')) { openTagInput(); return; }
+    const tc = e.target.closest('[data-tagchip]');
+    if (tc) {
+      const t = tc.dataset.tagchip;
+      menu(tc, [
+        { label: `Notes tagged #${t}`, icon: 'hash', action: () => navigate(`#/notes?tag=${encodeURIComponent(t)}`) },
+        { label: 'Remove tag', icon: 'x', danger: true, action: () => { removedTags.add(t); note = get('notes', id); note = { ...note, tags: note.tags.filter(x => x !== t), updated: Date.now() }; save('notes', note, { silent: true }); drawTags(); onChange?.(note); } },
+      ]);
+    }
   });
 
   // title
   titleEl.addEventListener('input', () => { autosize(); persistSoon(); });
+  titleEl.addEventListener('blur', () => { if (!titleEl.value.trim() && !note.isTemplate) titleEl.hidden = true; });
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); placeCaretIn(body, false); } });
 
   // body
@@ -579,9 +593,10 @@ export function renderEditor(container, id, { embedded = false, onChange } = {})
     ]);
     menu(anchor, [
       { label: note.archived ? 'Unarchive' : 'Archive', icon: 'archive', action: () => { save('notes', { ...note, archived: !note.archived, draft: false }); toast(note.archived ? 'Moved to Notes' : 'Archived'); navigate('#/notes'); } },
-      { label: 'Duplicate', icon: 'copy', action: () => { const n = { ...note, id: uid(), title: (note.title || 'Untitled') + ' copy', created: Date.now(), updated: Date.now(), pinned: false }; save('notes', n); navigate(`#/notes/${n.id}`); } },
+      { label: 'Duplicate', icon: 'copy', action: () => { const n = { ...note, id: uid(), title: note.title ? note.title + ' copy' : '', created: Date.now(), updated: Date.now(), pinned: false }; save('notes', n); navigate(`#/notes/${n.id}`); } },
       { label: 'Copy as text', icon: 'copy', action: () => navigator.clipboard?.writeText((note.title ? note.title + '\n\n' : '') + note.text).then(() => toast('Copied')) },
       { label: 'Export as Markdown', icon: 'download', action: () => download(`${(note.title || 'note').replace(/[^\w-]+/g, '-')}.md`, toMarkdown(note), 'text/markdown') },
+      titleEl.hidden ? { label: 'Add a title', icon: 'edit', action: () => { titleEl.hidden = false; autosize(); titleEl.focus(); } } : null,
       { label: 'Note info', icon: 'info', action: () => infoSheet(note, body) },
       { label: 'Save as template', icon: 'sparkle', action: () => saveAsTemplate(get('notes', id)) },
       '-',
