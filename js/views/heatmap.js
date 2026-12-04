@@ -1,5 +1,5 @@
 // GitHub-style contribution grid. levelFn(dayKey) -> 0..4
-import { today, addDays, parseDay, esc, weekdayNames } from '../util.js';
+import { today, addDays, parseDay, esc, weekdayNames, LOCALE } from '../util.js';
 import { settings } from '../db.js';
 
 export function heatmap(levelFn, { weeks = 20, legend = null, title = d => d, color = '', cls = '' } = {}) {
@@ -16,7 +16,7 @@ export function heatmap(levelFn, { weeks = 20, legend = null, title = d => d, co
       const d = addDays(start, w * 7 + i);
       if (i === 0) {
         const m = parseDay(d).getMonth();
-        months.push(m !== lastMonth ? parseDay(d).toLocaleString(undefined, { month: 'short' }) : '');
+        months.push(m !== lastMonth ? parseDay(d).toLocaleString(LOCALE, { month: 'short' }) : '');
         lastMonth = m;
       }
       if (d > t) { cells.push('<i class="hm-cell future"></i>'); continue; }

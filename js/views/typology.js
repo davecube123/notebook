@@ -3,7 +3,7 @@
 //   Big Five (Costa & McCrae) · Temperament (Keirsey, Please Understand Me II) ·
 //   Enneagram core desire / fear / passion (Riso & Hudson; Ichazo, Naranjo) · Zodiac sun sign.
 import { get, save } from '../db.js';
-import { esc, haptic } from '../util.js';
+import { esc, haptic, LOCALE } from '../util.js';
 import { icon } from '../icons.js';
 import { sheet, toast } from '../ui.js';
 import {
@@ -342,7 +342,7 @@ function zodiacSheet(p, done) {
     },
   });
 }
-const fmtMD = md => new Date(`2001-${md}T12:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const fmtMD = md => new Date(`2001-${md}T12:00`).toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' });
 
 // Plain-text version for export
 export function personalityText(p) {

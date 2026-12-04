@@ -146,21 +146,11 @@ export function todoCard(day = today(), { link = false, big = false } = {}) {
     <div class="card-head"><h3>${icon('target')}${big ? 'Today' : 'To-do'}${one?.done ? ' <span class="td-won">· one thing done</span>' : ''}</h3>${link ? '<a class="link small" href="#/onething">History</a>' : ''}</div>
     ${todos.length ? `<div class="td-list">${order.map(row).join('')}</div>` : ''}
     ${todos.length && !one ? `<p class="td-hint">${icon('target')}<span>Tap the target on a task to make it your <b>One Thing</b>: the one that would make ${day === today() ? 'today' : 'the day'} a win. It counts as a daily habit.</span></p>` : ''}
-    ${day === today() ? weekChips(day) : ''}
     <form class="td-add" data-td-add><span class="td-plus">${icon('plus')}</span><input class="input" name="text" maxlength="140" placeholder="${todos.length ? 'Add a to-do' : `What do you need to do ${day === today() ? 'today' : 'this day'}?`}" autocomplete="off" enterkeyhint="done" aria-label="Add a to-do"></form>
     ${yLeft.length ? `<button class="carry" data-td-carry>${icon('restore')}Carry over ${yLeft.length} unfinished from yesterday</button>` : ''}
     ${one?.done && o?.note ? `<p class="one-note">“${esc(o.note)}”</p>` : ''}
     ${one?.done && !o?.note && big ? `<button class="link small" data-one-reflect="${day}">Add a reflection on your One Thing</button>` : ''}
   </div>`;
-}
-
-// Open week to-dos not yet on this day, one tap to add
-function weekChips(day) {
-  const wk = weekOf(day), here = new Set(todosOf(day).todos.filter(t => t.week === wk).map(t => t.wid));
-  const open = weekTodos(wk).filter(w => !w.done && !here.has(w.id));
-  if (!open.length) return '';
-  return `<div class="td-week"><div class="td-week-head"><span>From this week</span><a class="link small" href="#/onething">Week</a></div>
-    <div class="chip-row wrap">${open.map(w => `<button class="chip td-week-chip" data-week-plan="${w.id}" data-week="${wk}" data-plan-day="${day}">${icon('plus')}${esc(w.text)}</button>`).join('')}</div></div>`;
 }
 
 const dayLabel = d => (d === today() ? 'Today' : d === addDays(today(), 1) ? 'Tomorrow' : fmtDay(d, { weekday: 'short' }));

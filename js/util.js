@@ -15,10 +15,12 @@ export const addDays = (key, n) => { const d = parseDay(key); d.setDate(d.getDat
 export const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 86400000);
 export const hm = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+// The app is written in English, so dates are too: the phone's English variant if it has one (en-GB, en-PH…), else US English
+export const LOCALE = (navigator.languages || [navigator.language]).find(l => /^en\b/i.test(l || '')) || 'en-US';
 const fmtCache = {};
 const fmt = (opts) => {
   const k = JSON.stringify(opts);
-  return fmtCache[k] || (fmtCache[k] = new Intl.DateTimeFormat(undefined, opts));
+  return fmtCache[k] || (fmtCache[k] = new Intl.DateTimeFormat(LOCALE, opts));
 };
 export const fmtDay = (key, opts = { weekday: 'short', month: 'short', day: 'numeric' }) => fmt(opts).format(parseDay(key));
 export const fmtLongDay = key => fmt({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(parseDay(key));

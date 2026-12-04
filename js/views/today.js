@@ -4,7 +4,7 @@ import { APP_VERSION } from '../version.js';
 import { esc, today, fmtLongDay, greeting, parseDay } from '../util.js';
 import { icon } from '../icons.js';
 import { navigate, rerender } from '../router.js';
-import { todoCard, bindTodos } from './onething.js';
+import { todoCard, weekCard, bindTodos } from './onething.js';
 import { habitsCard, bindHabits } from './habits.js';
 import { momentsOn, momentRow, bindMoments } from './moments.js';
 import { todayNoteCard, bindTodayNote } from './todaynote.js';
@@ -46,6 +46,7 @@ export function renderToday(main) {
     <div class="today-grid">
       <div class="col">
         ${todoCard(t, { link: true })}
+        ${weekCard()}
         ${st.showFeelings ? feelingsCard() : ''}
         ${habitsCard(t)}
       </div>
