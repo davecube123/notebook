@@ -1274,7 +1274,8 @@ input[type="range"].unset { opacity: .35; filter: grayscale(1); }
 .td-check .ic { width: 15px; height: 15px; stroke-width: 3; }
 .td-row.done .td-check { background: var(--good); border-color: var(--good); color: #fff; }
 .td-text { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 10px 0; font: inherit; color: var(--ink); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.td-row.done .td-text { color: var(--muted); text-decoration: line-through; }
+.td-row.done .td-text { color: var(--muted); }
+.td-row.done .td-text > span:not(.td-eyebrow):not(.td-on) { text-decoration: line-through; }
 .td-star { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: none; border: 0; color: var(--faint); opacity: .55; }
 .td-star .ic { width: 20px; height: 20px; }
 .td-star.on { color: var(--accent); opacity: 1; }
@@ -1332,3 +1333,17 @@ input[type="range"].unset { opacity: .35; filter: grayscale(1); }
 .pt-seen-in { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .pt-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 3px 9px; border-radius: 99px; background: var(--fill); color: var(--ink-2); }
 .pt-tag .ic { width: 13px; height: 13px; color: var(--accent); }
+
+/* ---------- The week's to-dos ---------- */
+.td-week { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.td-week-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.td-week-head .link { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.td-week-chip { max-width: 100%; }
+.td-week-chip .ic { width: 14px; height: 14px; color: var(--accent); flex: none; }
+.td-on { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--accent); }
+.td-on .ic { width: 13px; height: 13px; }
+.td-row.done .td-on { color: var(--muted); }
+.td-plan { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: none; border: 0; color: var(--accent); }
+.td-plan .ic { width: 19px; height: 19px; }
+.week-card .card-head { flex-wrap: wrap; gap: 4px 10px; }
+.td-week-empty { margin: 2px 0 6px; }

@@ -1,9 +1,9 @@
 // The One Thing: a single must-finish task per day. Completions are recorded forever.
-import { get, save, remove, list } from '../db.js';
+import { get, save, remove, list, settings } from '../db.js';
 import { esc, today, ymd, addDays, fmtDay, fmtLongDay, fmtTime, parseDay, fmtMonth, haptic } from '../util.js';
 import { icon } from '../icons.js';
 import { rerender } from '../router.js';
-import { confetti, toast, confirmDialog, promptDialog } from '../ui.js';
+import { confetti, toast, confirmDialog, promptDialog, menu } from '../ui.js';
 import { heatmap } from './heatmap.js';
 
 export const getOne = (day = today()) => get('onething', day);
@@ -34,11 +34,56 @@ export function addTodo(day, text, { asOne = false } = {}) {
 }
 export function updateTodo(day, id, patch) {
   const { todos, oneId } = todosOf(day);
-  saveTodos(day, todos.map(t => (t.id === id ? { ...t, ...patch } : t)), oneId);
+  const t = todos.find(x => x.id === id);
+  saveTodos(day, todos.map(x => (x.id === id ? { ...x, ...patch } : x)), oneId);
+  // a to-do planned from the week: finishing it on the day finishes it on the week
+  if (t?.week && 'done' in patch) setWeekItem(t.week, t.wid, w => ({ ...w, done: patch.done, doneAt: patch.done ? patch.doneAt || Date.now() : null }));
 }
 export function removeTodo(day, id) {
   const { todos, oneId } = todosOf(day);
-  saveTodos(day, todos.filter(t => t.id !== id), oneId === id ? null : oneId);
+  const t = todos.find(x => x.id === id);
+  saveTodos(day, todos.filter(x => x.id !== id), oneId === id ? null : oneId);
+  if (t?.week) setWeekItem(t.week, t.wid, w => ({ ...w, days: (w.days || []).filter(d => d !== day) }));
+}
+
+// ---------- the week's to-dos: a list for the week, each one put on a day when you're ready ----------
+export const weekOf = (day = today()) => addDays(day, -((parseDay(day).getDay() - (settings().weekStart ?? 1) + 7) % 7));
+export const weekTodos = (wk = weekOf()) => get('weeks', wk)?.todos || [];
+const saveWeek = (wk, todos) => (todos.length ? save('weeks', { id: wk, todos, updated: Date.now() }) : (get('weeks', wk) && remove('weeks', wk)));
+function setWeekItem(wk, wid, fn) { saveWeek(wk, weekTodos(wk).map(w => (w.id === wid ? fn(w) : w))); }
+export function addWeekTodo(text, wk = weekOf()) { saveWeek(wk, [...weekTodos(wk), { id: Math.random().toString(36).slice(2, 9), text, done: false, doneAt: null, days: [] }]); }
+// Put a week to-do on a day (or take it off again, if it isn't done there)
+export function planOn(wk, wid, day) {
+  const w = weekTodos(wk).find(x => x.id === wid);
+  if (!w) return;
+  const linked = todosOf(day).todos.find(t => t.week === wk && t.wid === wid);
+  if (linked) { removeTodo(day, linked.id); return false; }
+  const { todos, oneId } = todosOf(day);
+  saveTodos(day, [...todos, { id: Math.random().toString(36).slice(2, 9), text: w.text, done: w.done, doneAt: w.doneAt, week: wk, wid }], oneId);
+  setWeekItem(wk, wid, x => ({ ...x, days: [...new Set([...(x.days || []), day])].sort() }));
+  return true;
+}
+// Tick on the week: ticks it on every day it was planned for
+export function toggleWeekTodo(wk, wid) {
+  const w = weekTodos(wk).find(x => x.id === wid);
+  if (!w) return;
+  const done = !w.done, at = done ? Date.now() : null;
+  setWeekItem(wk, wid, x => ({ ...x, done, doneAt: at }));
+  for (const d of w.days || []) {
+    const { todos, oneId } = todosOf(d);
+    if (todos.some(t => t.wid === wid && t.week === wk)) saveTodos(d, todos.map(t => (t.wid === wid && t.week === wk ? { ...t, done, doneAt: at } : t)), oneId);
+  }
+}
+export function editWeekTodo(wk, wid, text) {
+  const w = weekTodos(wk).find(x => x.id === wid);
+  if (!w) return;
+  if (!text) {
+    saveWeek(wk, weekTodos(wk).filter(x => x.id !== wid));
+    for (const d of w.days || []) { const { todos, oneId } = todosOf(d); saveTodos(d, todos.map(t => (t.wid === wid && t.week === wk ? { ...t, week: undefined, wid: undefined } : t)), oneId); }
+    return;
+  }
+  setWeekItem(wk, wid, x => ({ ...x, text }));
+  for (const d of w.days || []) { const { todos, oneId } = todosOf(d); saveTodos(d, todos.map(t => (t.wid === wid && t.week === wk ? { ...t, text } : t)), oneId); }
 }
 export function markOne(day, id) {
   const { todos, oneId } = todosOf(day);
@@ -101,10 +146,40 @@ export function todoCard(day = today(), { link = false, big = false } = {}) {
     <div class="card-head"><h3>${icon('target')}${big ? 'Today' : 'To-do'}${one?.done ? ' <span class="td-won">· one thing done</span>' : ''}</h3>${link ? '<a class="link small" href="#/onething">History</a>' : ''}</div>
     ${todos.length ? `<div class="td-list">${order.map(row).join('')}</div>` : ''}
     ${todos.length && !one ? `<p class="td-hint">${icon('target')}<span>Tap the target on a task to make it your <b>One Thing</b>: the one that would make ${day === today() ? 'today' : 'the day'} a win. It counts as a daily habit.</span></p>` : ''}
+    ${day === today() ? weekChips(day) : ''}
     <form class="td-add" data-td-add><span class="td-plus">${icon('plus')}</span><input class="input" name="text" maxlength="140" placeholder="${todos.length ? 'Add a to-do' : `What do you need to do ${day === today() ? 'today' : 'this day'}?`}" autocomplete="off" enterkeyhint="done" aria-label="Add a to-do"></form>
     ${yLeft.length ? `<button class="carry" data-td-carry>${icon('restore')}Carry over ${yLeft.length} unfinished from yesterday</button>` : ''}
     ${one?.done && o?.note ? `<p class="one-note">“${esc(o.note)}”</p>` : ''}
     ${one?.done && !o?.note && big ? `<button class="link small" data-one-reflect="${day}">Add a reflection on your One Thing</button>` : ''}
+  </div>`;
+}
+
+// Open week to-dos not yet on this day, one tap to add
+function weekChips(day) {
+  const wk = weekOf(day), here = new Set(todosOf(day).todos.filter(t => t.week === wk).map(t => t.wid));
+  const open = weekTodos(wk).filter(w => !w.done && !here.has(w.id));
+  if (!open.length) return '';
+  return `<div class="td-week"><div class="td-week-head"><span>From this week</span><a class="link small" href="#/onething">Week</a></div>
+    <div class="chip-row wrap">${open.map(w => `<button class="chip td-week-chip" data-week-plan="${w.id}" data-week="${wk}" data-plan-day="${day}">${icon('plus')}${esc(w.text)}</button>`).join('')}</div></div>`;
+}
+
+const dayLabel = d => (d === today() ? 'Today' : d === addDays(today(), 1) ? 'Tomorrow' : fmtDay(d, { weekday: 'short' }));
+
+// The week's list (To-do page)
+export function weekCard(wk = weekOf()) {
+  const items = weekTodos(wk), end = addDays(wk, 6);
+  const order = [...items.filter(w => !w.done), ...items.filter(w => w.done)];
+  const last = weekTodos(addDays(wk, -7)).filter(w => !w.done && !items.some(x => x.text === w.text));
+  const doneN = items.filter(w => w.done).length;
+  return `<div class="card pad week-card" data-week-card="${wk}">
+    <div class="card-head"><h3>${icon('calendar')}This week</h3><span class="muted small">${fmtDay(wk, { month: 'short', day: 'numeric' })} – ${fmtDay(end, { month: 'short', day: 'numeric' })}${items.length ? ` · ${doneN} of ${items.length} done` : ''}</span></div>
+    ${order.length ? `<div class="td-list">${order.map(w => `<div class="td-row ${w.done ? 'done' : ''}">
+      <button class="td-check" data-week-toggle="${w.id}" role="checkbox" aria-checked="${w.done}" aria-label="${w.done ? 'Done' : 'Mark done'}: ${esc(w.text)}">${icon('check')}</button>
+      <button class="td-text" data-week-edit="${w.id}"><span>${esc(w.text)}</span>${(w.days || []).length ? `<span class="td-on">${icon('today')}${w.days.map(dayLabel).join(' · ')}</span>` : ''}</button>
+      ${w.done ? '' : `<button class="td-plan" data-week-days="${w.id}" aria-label="Put “${esc(w.text)}” on a day" title="Put on a day">${icon('calendar')}</button>`}
+    </div>`).join('')}</div>` : '<p class="muted small td-week-empty">What do you want done this week? Put each one on a day when you’re ready.</p>'}
+    <form class="td-add" data-week-add><span class="td-plus">${icon('plus')}</span><input class="input" name="text" maxlength="140" placeholder="Add a to-do for the week" autocomplete="off" enterkeyhint="done" aria-label="Add a to-do for the week"></form>
+    ${last.length && wk === weekOf() ? `<button class="carry" data-week-carry>${icon('restore')}Carry over ${last.length} unfinished from last week</button>` : ''}
   </div>`;
 }
 
@@ -119,7 +194,39 @@ export function bindTodos(root, after = rerender) {
     addTodo(dayOf(f), text); haptic(6); after();
     setTimeout(() => root.querySelector(`[data-td-day="${dayOf(f)}"] [data-td-add] input`)?.focus(), 30);
   });
+  root.addEventListener('submit', e => {
+    const f = e.target.closest('[data-week-add]');
+    if (!f) return;
+    e.preventDefault();
+    const text = f.text.value.trim(); if (!text) return;
+    addWeekTodo(text, f.closest('[data-week-card]').dataset.weekCard); haptic(6); after();
+    setTimeout(() => root.querySelector('[data-week-add] input')?.focus(), 30);
+  });
   root.addEventListener('click', async e => {
+    const wp = e.target.closest('[data-week-plan]');
+    if (wp) { planOn(wp.dataset.week, wp.dataset.weekPlan, wp.dataset.planDay); haptic(8); after(); return; }
+    const wkEl = e.target.closest('[data-week-card]'), wk = wkEl?.dataset.weekCard;
+    const wt = e.target.closest('[data-week-toggle]');
+    if (wt) { toggleWeekTodo(wk, wt.dataset.weekToggle); haptic(8); after(); return; }
+    const wd = e.target.closest('[data-week-days]');
+    if (wd) {
+      const w = weekTodos(wk).find(x => x.id === wd.dataset.weekDays), from = today() > wk ? today() : wk;
+      const days = []; for (let d = from; d <= addDays(wk, 6); d = addDays(d, 1)) days.push(d);
+      menu(wd, days.map(d => ({ label: `${dayLabel(d)}${d === today() || d === addDays(today(), 1) ? '' : ' ' + parseDay(d).getDate()}`, checked: (w.days || []).includes(d), action: () => { const on = planOn(wk, w.id, d); after(); toast(on ? `On ${dayLabel(d).toLowerCase() === 'today' ? 'today' : dayLabel(d)}’s to-do` : 'Taken off that day'); } })));
+      return;
+    }
+    const we = e.target.closest('[data-week-edit]');
+    if (we) {
+      const w = weekTodos(wk).find(x => x.id === we.dataset.weekEdit);
+      const v = await promptDialog('Edit to-do for the week', { value: w.text, ok: 'Save', placeholder: 'Leave empty to delete' });
+      if (v === null) return;
+      editWeekTodo(wk, w.id, v.trim()); if (!v.trim()) toast('Deleted'); after(); return;
+    }
+    if (e.target.closest('[data-week-carry]')) {
+      const items = weekTodos(wk);
+      weekTodos(addDays(wk, -7)).filter(w => !w.done && !items.some(x => x.text === w.text)).forEach(w => addWeekTodo(w.text, wk));
+      after(); return;
+    }
     const tg = e.target.closest('[data-td-toggle]');
     if (tg) {
       const day = dayOf(tg), id = tg.dataset.tdToggle;
@@ -147,7 +254,7 @@ export function bindTodos(root, after = rerender) {
     const c = e.target.closest('[data-td-carry]');
     if (c) {
       const day = dayOf(c), { todos } = todosOf(day);
-      todosOf(addDays(day, -1)).todos.filter(t => !t.done && !todos.some(x => x.text === t.text)).forEach(t => addTodo(day, t.text));
+      todosOf(addDays(day, -1)).todos.filter(t => !t.done && !todos.some(x => x.text === t.text)).forEach(t => (t.week && t.week === weekOf(day) ? planOn(t.week, t.wid, day) : addTodo(day, t.text)));
       after(); return;
     }
     const rf = e.target.closest('[data-one-reflect]');
@@ -171,6 +278,7 @@ export function renderOneThing(main) {
     <header class="page-head"><div class="page-title-row"><h1>To-do</h1></div>
       <p class="muted">${fmtLongDay(t)}</p></header>
     ${todoCard(t, { big: true })}
+    ${weekCard()}
     <h3 class="group-label one-stats-label">Your One Thing</h3>
     <div class="stat-row">
       <div class="stat"><div class="stat-n">${s.streak}<small>${icon('flame')}</small></div><div class="stat-l">Day streak</div></div>
