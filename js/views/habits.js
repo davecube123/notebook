@@ -490,9 +490,9 @@ const SUGGESTED = [
   ['❤️', 'Date night', '', 'month', 2], ['🦷', 'Dentist check-up', '', 'quarter', 1], ['🎯', 'Review my goals', '', 'quarter', 1],
 ];
 
-export function habitSheet(h, after = rerender) {
+export function habitSheet(h, after = rerender, prefill = {}) {
   const isNew = !h;
-  h = h || { emoji: '✨', name: '', cue: '', rhythm: 'daily', target: 1 };
+  h = h || { emoji: '✨', name: '', cue: '', rhythm: 'daily', target: 1, ...prefill };
   let rhythm = rhythmOf(h), target = targetOf(h), hide = h.hideWhenDone !== false, counts = h.countsToWin !== false, emoji = h.emoji;
   sheet({
     title: isNew ? 'New habit' : 'Edit habit',
