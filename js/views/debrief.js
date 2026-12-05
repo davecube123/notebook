@@ -21,8 +21,8 @@ const ASK_EVERY = 7;
 function migrate() {
   for (const d of list('debriefs')) {
     if (typeof d.text === 'string') continue;
-    const text = [d.title, d.planned, d.actual, d.why, d.keep].map(s => (s || '').trim()).filter(Boolean).join('\n');
-    save('debriefs', { ...d, text });
+    const text = [d.title, d.actual, d.why, d.keep].map(s => (s || '').trim()).filter(Boolean).join('\n');
+    save('debriefs', { ...d, text, goal: (d.planned || '').trim() });
   }
   for (const l of list('lessons')) if (!l.then && l.learned) save('lessons', { ...l, then: l.learned });
 }
@@ -86,12 +86,14 @@ export function bindDebriefCard(root, after = rerender) {
 }
 
 // ---------- page ----------
-const ui = { draft: { text: '', if: '', then: '', area: '' }, active: false, open: null, editing: null };
+const blank = () => ({ goal: '', text: '', if: '', then: '', area: '' });
+const ui = { draft: blank(), active: false, open: null, editing: null };
 
 function composer(d, { edit = null } = {}) {
-  const on = edit || ui.active || d.text || d.if || d.then;
+  const on = edit || ui.active || d.goal || d.text || d.if || d.then;
   return `<div class="card db-compose ${on ? 'active' : ''}" data-compose="${edit || ''}">
-    <textarea class="db-what" name="text" rows="1" placeholder="What happened?" aria-label="What happened">${esc(d.text)}</textarea>
+    <label class="db-want-in"><b>Wanted</b><textarea class="db-fit" name="goal" rows="1" placeholder="what you meant to happen" maxlength="300" aria-label="What you wanted to happen">${esc(d.goal || '')}</textarea></label>
+    <textarea class="db-what db-fit" name="text" rows="1" placeholder="What actually happened?" aria-label="What actually happened">${esc(d.text)}</textarea>
     <div class="db-ift">
       <label><b>If</b><input name="if" value="${esc(d.if)}" placeholder="the moment…" maxlength="140" autocomplete="off" aria-label="If"></label>
       <label><b>then</b><input name="then" value="${esc(d.then)}" placeholder="I’ll…" maxlength="160" autocomplete="off" aria-label="then"></label>
@@ -108,11 +110,12 @@ const textHtml = s => esc(s).replace(/\n/g, '<br>');
 
 function card(d) {
   const l = d.lessonId && get('lessons', d.lessonId);
-  if (ui.editing === d.id) return composer({ text: d.text || '', if: l?.if || '', then: l?.then || '', area: d.area || '' }, { edit: d.id });
+  if (ui.editing === d.id) return composer({ goal: d.goal || '', text: d.text || '', if: l?.if || '', then: l?.then || '', area: d.area || '' }, { edit: d.id });
   const open = ui.open === d.id;
   const [title, rest] = split(d.text);
   return `<article class="card db-card ${open ? 'open' : ''}" data-db-card="${d.id}">
     <div class="db-card-h"><span class="db-card-t">${esc(title || 'Debrief')}</span><span class="db-meta">${dot(d.area)}${d.area ? esc(d.area) + ' · ' : ''}${shortDate(d.date)}</span></div>
+    ${d.goal ? `<p class="db-want"><b>Wanted</b><span>${textHtml(d.goal)}</span></p>` : ''}
     ${rest ? `<p class="db-snip">${textHtml(rest)}</p>` : ''}
     ${l ? `<p class="db-plan">${lessonHtml(l)}</p>${progress(l)}` : ''}
     ${open ? `<div class="db-actions">
@@ -132,13 +135,13 @@ export function renderDebrief(main, params = {}) {
     ${composer(ui.draft)}
     ${due.length ? `<h3 class="group-label">Did you do it?</h3>${due.map(l => { const d = l.debriefId && get('debriefs', l.debriefId); return `<div class="card db-check"><p class="db-q">${lessonHtml(l)}</p>${d ? `<span class="muted small">From “${esc(split(d.text)[0])}” · ${shortDate(d.date)}</span>` : ''}${answerBtns(l)}</div>`; }).join('')}` : ''}
     ${past.length ? `<h3 class="group-label">Past debriefs · ${past.length}</h3>${past.map(card).join('')}`
-      : `<p class="muted small db-empty">Write down something that happened, then what you’ll do next time, as “If…, then…”. A week later the app asks whether you did it; ${LEARN_AFTER} times in a row and it counts as learned.</p>`}
+      : `<p class="muted small db-empty">Write what you wanted to happen, what actually happened, then what you’ll do next time, as “If…, then…”. A week later the app asks whether you did it; ${LEARN_AFTER} times in a row and it counts as learned.</p>`}
   </div>`;
   const page = main.querySelector('.page');
-  page.querySelectorAll('.db-what').forEach(fit);
+  page.querySelectorAll('.db-fit').forEach(fit);
   bindDebriefCard(page);
   page.addEventListener('input', e => {
-    if (e.target.matches('.db-what')) fit(e.target);
+    if (e.target.matches('.db-fit')) fit(e.target);
     const box = e.target.closest('[data-compose=""]');
     if (box && e.target.name) ui.draft[e.target.name] = e.target.value;
   });
@@ -179,12 +182,12 @@ function fit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px
 function saveFrom(box) {
   const editId = box.dataset.compose;
   const v = n => box.querySelector(`[name="${n}"]`).value.trim();
-  const text = v('text'), iff = v('if'), then = v('then');
+  const goal = v('goal'), text = v('text'), iff = v('if'), then = v('then');
   const area = box.querySelector('[data-area].on')?.dataset.area || '';
   if (!text) { toast('Write what happened first'); box.querySelector('.db-what').focus(); return; }
   const now = Date.now();
   const d = editId ? { ...get('debriefs', editId) } : { id: uid(), date: today(), created: now };
-  Object.assign(d, { text, area, updated: now });
+  Object.assign(d, { goal, text, area, updated: now });
   let l = d.lessonId && get('lessons', d.lessonId);
   if (then) {
     if (l) {
@@ -197,7 +200,7 @@ function saveFrom(box) {
   } else if (l) { remove('lessons', l.id); d.lessonId = null; }
   save('debriefs', d);
   if (editId) { ui.editing = null; ui.open = editId; toast('Saved'); }
-  else { ui.draft = { text: '', if: '', then: '', area: '' }; ui.active = false; toast(then ? 'Saved. I’ll ask in a week if you did it.' : 'Saved'); }
+  else { ui.draft = blank(); ui.active = false; toast(then ? 'Saved. I’ll ask in a week if you did it.' : 'Saved'); }
   haptic(10);
   if (location.hash !== '#/debrief') navigate('#/debrief'); else rerender();
 }
