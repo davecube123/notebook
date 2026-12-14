@@ -15,6 +15,7 @@ import { renderSettings } from './views/settings.js';
 import { renderFeelings, moods } from './views/feelings.js';
 import { APP_VERSION } from './version.js';
 import { renderDebrief } from './views/debrief.js';
+import { renderTally } from './views/tally.js';
 import './install.js';
 
 
@@ -23,6 +24,7 @@ const NAV = [
   ['notes', 'Notes', 'notes', '#/notes'],
   ['onething', 'To-do', 'target', '#/onething'],
   ['debrief', 'Debrief', 'brain', '#/debrief'],
+  ['tally', 'Tally', 'tally', '#/tally'],
   ['feel', 'Feelings', 'heart', '#/feel'],
   ['habits', 'Habits', 'habits', '#/habits'],
   ['calendar', 'Calendar', 'calendar', '#/calendar'],
@@ -95,7 +97,7 @@ function openSearch() {
             .forEach(m => res.push({ k: 'Feeling', href: '#/feel', html: `${icon('heart')}<div class="grow">${highlight(m.words.join(', '), q)}<div class="muted small">${fmtDay(m.date)}${m.note ? ' · ' + highlight(snippet(m.note, q, 60), q) : ''}</div></div>` }));
           list('moments').filter(m => m.text.toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
             .forEach(m => res.push({ k: 'Moment', href: `#/calendar?day=${m.date}`, html: `${iconBadge(m.icon, 26)}<div class="grow">${highlight(m.text, q)}<div class="muted small">${fmtDay(m.date)}</div></div>` }));
-          const NAVQ = [['today', 'Today'], ['notes', 'Notes'], ['onething', 'To-do'], ['debrief', 'Debrief'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['people', 'People'], ['settings', 'Settings']];
+          const NAVQ = [['today', 'Today'], ['notes', 'Notes'], ['onething', 'To-do'], ['debrief', 'Debrief'], ['tally', 'Tally'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['people', 'People'], ['settings', 'Settings']];
           NAVQ.filter(([, l]) => l.toLowerCase().startsWith(q)).forEach(([k, l]) => res.push({ k: 'Go to', href: `#/${k}`, html: `${icon('chevR')}<div class="grow">${l}</div>` }));
         }
         sel = 0;
@@ -179,6 +181,7 @@ async function boot() {
   route('/onething', renderOneThing, { name: 'onething' });
   route('/debrief', renderDebrief, { name: 'debrief' });
   route('/debrief/:id', renderDebrief, { name: 'debrief' });
+  route('/tally', renderTally, { name: 'tally' });
   route('/habits', renderHabits, { name: 'habits' });
   route('/habits/:id', renderHabits, { name: 'habit' });
   route('/calendar', renderCalendar, { name: 'calendar' });

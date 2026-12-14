@@ -6,6 +6,7 @@ import { icon } from '../icons.js';
 import { navigate, rerender } from '../router.js';
 import { todoCard, weekCard, bindTodos } from './onething.js';
 import { debriefTodayCard, bindDebriefCard } from './debrief.js';
+import { tallyTodayCard, bindTally } from './tally.js';
 import { habitsCard, bindHabits } from './habits.js';
 import { momentsOn, momentRow, bindMoments } from './moments.js';
 import { todayNoteCard, bindTodayNote } from './todaynote.js';
@@ -50,6 +51,7 @@ export function renderToday(main) {
         ${weekCard()}
         ${st.showFeelings ? feelingsCard() : ''}
         ${habitsCard(t)}
+        ${tallyTodayCard()}
         ${debriefTodayCard()}
       </div>
       <div class="col">
@@ -76,6 +78,7 @@ export function renderToday(main) {
   const page = main.querySelector('.page');
   bindTodos(page);
   bindDebriefCard(page);
+  bindTally(page);
   bindHabits(page);
   bindInstall(page, rerender);
   bindMoments(page, rerender);

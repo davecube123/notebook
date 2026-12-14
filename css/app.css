@@ -1401,3 +1401,53 @@ input[type="range"].unset { opacity: .35; filter: grayscale(1); }
 .db-today-check .db-ans { height: 36px; font-size: 14px; }
 .db-new-row { display: flex; align-items: center; gap: 10px; padding: 10px 0 2px; color: var(--accent); font-size: 15px; }
 .db-new-row .ic { width: 18px; height: 18px; flex: none; }
+
+/* ---------- Tally ---------- */
+.tl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .tl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tl-page .card + .card { margin-top: 0; }
+.tl-card { display: flex; flex-direction: column; padding: 12px; gap: 4px; min-width: 0; }
+.tl-head { display: flex; align-items: center; gap: 6px; text-align: left; color: var(--ink); min-width: 0; padding: 2px 0; }
+.tl-emoji { flex: none; font-size: 18px; line-height: 1; }
+.tl-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-count { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 0 8px; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.tl-count b { font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; display: inline-block; }
+.tl-count span { font-size: 12.5px; color: var(--muted); }
+.tl-pop { animation: tl-pop .22s ease-out; }
+@keyframes tl-pop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tl-pop { animation: none; } }
+.tl-btns { display: grid; grid-template-columns: 44px 1fr; gap: 8px; }
+.tl-minus, .tl-plus { height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; font-weight: 500; }
+.tl-minus { background: var(--fill-2); color: var(--ink); }
+.tl-minus:disabled { opacity: .35; }
+.tl-plus { background: var(--accent); color: #fff; }
+.tl-plus .ic { width: 22px; height: 22px; }
+.tl-minus:active, .tl-plus:active { opacity: .6; }
+.tl-plus.sm { width: 38px; height: 34px; border-radius: 10px; flex: none; }
+.tl-plus.sm .ic { width: 18px; height: 18px; }
+.tl-hint { margin: 12px 4px 0; }
+.tl-empty p { margin: 0 0 12px; line-height: 1.45; }
+.tl-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.tl-row + .tl-row { border-top: .5px solid var(--line); }
+.tl-row-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; color: var(--ink); font-size: 15px; }
+.tl-row-name span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-row-n { flex: none; font-variant-numeric: tabular-nums; }
+.tl-row-n b { font-size: 17px; display: inline-block; }
+.tl-today-empty { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+.tl-today-empty .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tl-today-empty > .ic { color: var(--faint); width: 18px; height: 18px; }
+.tl-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--fill-2); color: var(--accent); display: grid; place-items: center; }
+.tl-ic .ic { width: 20px; height: 20px; }
+.tl-sheet { display: flex; flex-direction: column; gap: 12px; }
+.tl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tl-stats div { background: var(--fill-2); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tl-stats div.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tl-stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.tl-stats span { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.tl-bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; padding: 0 2px; }
+.tl-bars i { flex: 1; min-height: 3px; border-radius: 3px 3px 1px 1px; background: var(--accent); opacity: .85; }
+.tl-label { font-size: 13px; color: var(--muted); text-transform: uppercase; margin: 4px 4px -4px; }
+.tl-day { gap: 8px; }
+.tl-step { width: 34px; height: 32px; border-radius: 9px; background: var(--fill-2); color: var(--ink); font-size: 18px; }
+.tl-step:disabled { opacity: .35; }
+.tl-day-n { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
