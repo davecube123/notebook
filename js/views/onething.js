@@ -51,7 +51,7 @@ export const weekOf = (day = today()) => addDays(day, -((parseDay(day).getDay() 
 export const weekTodos = (wk = weekOf()) => get('weeks', wk)?.todos || [];
 const saveWeek = (wk, todos) => (todos.length ? save('weeks', { id: wk, todos, updated: Date.now() }) : (get('weeks', wk) && remove('weeks', wk)));
 function setWeekItem(wk, wid, fn) { saveWeek(wk, weekTodos(wk).map(w => (w.id === wid ? fn(w) : w))); }
-export function addWeekTodo(text, wk = weekOf()) { saveWeek(wk, [...weekTodos(wk), { id: Math.random().toString(36).slice(2, 9), text, done: false, doneAt: null, days: [] }]); }
+export function addWeekTodo(text, wk = weekOf(), extra = {}) { const id = Math.random().toString(36).slice(2, 9); saveWeek(wk, [...weekTodos(wk), { id, text, done: false, doneAt: null, days: [], ...extra }]); return id; }
 // Put a week to-do on a day (or take it off again, if it isn't done there)
 export function planOn(wk, wid, day) {
   const w = weekTodos(wk).find(x => x.id === wid);
@@ -165,7 +165,7 @@ export function weekCard(wk = weekOf()) {
     <div class="card-head"><h3>${icon('calendar')}This week</h3><span class="muted small">${fmtDay(wk, { month: 'short', day: 'numeric' })} – ${fmtDay(end, { month: 'short', day: 'numeric' })}${items.length ? ` · ${doneN} of ${items.length} done` : ''}</span></div>
     ${order.length ? `<div class="td-list">${order.map(w => `<div class="td-row ${w.done ? 'done' : ''}">
       <button class="td-check" data-week-toggle="${w.id}" role="checkbox" aria-checked="${w.done}" aria-label="${w.done ? 'Done' : 'Mark done'}: ${esc(w.text)}">${icon('check')}</button>
-      <button class="td-text" data-week-edit="${w.id}"><span>${esc(w.text)}</span>${(w.days || []).length ? `<span class="td-on">${icon('today')}${w.days.map(dayLabel).join(' · ')}</span>` : ''}</button>
+      <button class="td-text" data-week-edit="${w.id}">${w.compass ? `<span class="td-eyebrow">Compass</span>` : ''}<span>${esc(w.text)}</span>${(w.days || []).length ? `<span class="td-on">${icon('today')}${w.days.map(dayLabel).join(' · ')}</span>` : ''}</button>
       ${w.done ? '' : `<button class="td-plan" data-week-days="${w.id}" aria-label="Put “${esc(w.text)}” on a day" title="Put on a day">${icon('calendar')}</button>`}
     </div>`).join('')}</div>` : '<p class="muted small td-week-empty">What do you want done this week? Put each one on a day when you’re ready.</p>'}
     <form class="td-add" data-week-add><span class="td-plus">${icon('plus')}</span><input class="input" name="text" maxlength="140" placeholder="Add a to-do for the week" autocomplete="off" enterkeyhint="done" aria-label="Add a to-do for the week"></form>

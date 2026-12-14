@@ -2,8 +2,8 @@
 // writes go to memory first (so the UI is instant) and are persisted async.
 
 const DB_NAME = 'almanac';
-const DB_VERSION = 6;
-export const STORES = ['notes', 'onething', 'trackers', 'events', 'people', 'habits', 'habitlogs', 'moods', 'moments', 'weeks', 'debriefs', 'lessons', 'reviews', 'tallies', 'meta'];
+const DB_VERSION = 7;
+export const STORES = ['notes', 'onething', 'trackers', 'events', 'people', 'habits', 'habitlogs', 'moods', 'moments', 'weeks', 'debriefs', 'lessons', 'reviews', 'tallies', 'compass', 'seasons', 'later', 'evidence', 'meta'];
 
 let dbp;
 function open() {

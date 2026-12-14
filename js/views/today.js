@@ -7,6 +7,7 @@ import { navigate, rerender } from '../router.js';
 import { todoCard, weekCard, bindTodos } from './onething.js';
 import { debriefTodayCard, bindDebriefCard } from './debrief.js';
 import { tallyTodayCard, bindTally } from './tally.js';
+import { compassTodayCard, bindCompass } from './compass.js';
 import { habitsCard, bindHabits } from './habits.js';
 import { momentsOn, momentRow, bindMoments } from './moments.js';
 import { todayNoteCard, bindTodayNote } from './todaynote.js';
@@ -47,6 +48,7 @@ export function renderToday(main) {
     ${installCard()}
     <div class="today-grid">
       <div class="col">
+        ${compassTodayCard()}
         ${todoCard(t, { link: true })}
         ${weekCard()}
         ${st.showFeelings ? feelingsCard() : ''}
@@ -79,6 +81,7 @@ export function renderToday(main) {
   bindTodos(page);
   bindDebriefCard(page);
   bindTally(page);
+  bindCompass(page);
   bindHabits(page);
   bindInstall(page, rerender);
   bindMoments(page, rerender);
